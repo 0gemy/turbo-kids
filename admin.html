@@ -294,7 +294,9 @@ function bulk(){const n=sel.size,b=$('bk');if(!b)return;
  const q3=$('b3');if(q3)q3.onclick=()=>{const T=S().filter(r=>!(G&&r.id===G.id));if(!T.length)return toast('مينفعش تحذف حسابك',1);confirm2(T,'حذف '+T.length+' حساب نهائيًا','هتتحذف الحسابات وكل تقدمها ومش هتتسترجع.',2,async o=>{let k=0;for(const r of T){if(await rpcQ('tk_delete',{uid:r.id}))k++}toast('اتحذف '+k+' حساب');logA('trash','حذف '+k+' حساب');sel.clear();await load();return 1})}}
 function box(h,big){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="bx'+(big?' big':'')+'">'+h+'</div>';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};document.addEventListener('keydown',function k(e){if(e.key==='Escape'){o.remove();document.removeEventListener('keydown',k)}});return o}
 const head=r=>'<h3>'+E(r.nm)+'</h3><p style="direction:ltr;text-align:right">'+E(r.email)+'</p>';
-async function rpcQ(fn,body){try{await api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(body)});return 1}catch(e){toast('فشل: '+e.message,1);return 0}}
+const ERR={ 'not allowed':'مش مسموح لك بالإجراء ده','self':'مش متاح تعديل صفك إنت','owner':'صف المالك مش بيتعدل ولا بيتشال','bad email':'اكتب إيميل صح','cannot grant a permission you do not have':'مش تقدر تدي صلاحية مش عندك' };
+const errAr=m=>ERR[String(m||'').trim()]||String(m||'خطأ');
+async function rpcQ(fn,body){try{await api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(body)});return 1}catch(e){toast('فشل: '+errAr(e.message),1);return 0}}
 async function rpc(fn,body,o,okMsg){const b=o&&o.querySelector('#ok');if(b)b.disabled=true;const x=await rpcQ(fn,body);if(x)toast(okMsg||'تم ✓');else if(b)b.disabled=false;return x}
 // coins: quick buttons + free number; works for one or many players
 function coinBox(T){const one=T.length===1,r=T[0];
@@ -341,7 +343,7 @@ async function teamView(){
  if(!Array.isArray(list)){app.innerHTML='<div class="pan"><h3>'+ic('users')+'المشرفين</h3><div class="empty">'+ic('triangle-exclamation')+'تعذر تحميل المشرفين<div class="mini" style="margin-top:6px">'+E(err)+'</div></div></div>';return}
  const rowsH=list.map(a=>{const own=!!(a.perms&&a.perms.owner)||a.owner;
   return '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div class="pl"><div class="av">'+E((a.email||'?')[0].toUpperCase())+'</div><div><b dir="ltr">'+E(a.email)+'</b><small>'+(own?'كل الصلاحيات':E(permSummary(a.perms)))+'</small></div></div>'+
-  '<div class="act">'+(own?'<span class="me">المالك</span>':'<button class="sm b2" data-e="'+E(a.email)+'">'+ic('pen')+'</button><button class="sm bd" data-r="'+E(a.email)+'">'+ic('trash')+'</button>')+'</div></div>'}).join('');
+  '<div class="act">'+(own?'<span class="me">المالك</span>':(a.email===((ME&&ME.email)||'')?'<span class="me">أنت</span>':'<button class="sm b2" data-e="'+E(a.email)+'">'+ic('pen')+'</button><button class="sm bd" data-r="'+E(a.email)+'">'+ic('trash')+'</button>'))+'</div></div>'}).join('');
  app.innerHTML='<div class="pan"><h3>'+ic('users')+'المشرفين</h3><p class="mini" style="margin:0 0 12px">أي حد تضيفه بيدخل بنفس حساب Google بتاعه على طول، وتقدر تشيله في أي وقت.</p>'+rowsH+'</div>'+
  '<div class="pan" style="margin-top:14px"><h3>'+ic('plus')+'إضافة مشرف</h3><label class="mini" style="display:block;margin:2px 0 6px">إيميل Google</label><input id="em" dir="ltr" placeholder="name@gmail.com" autocomplete="off" style="width:100%"><div id="cbs" style="margin-top:6px">'+permBoxes(null)+'</div><div class="btns"><button id="addb">'+ic('plus')+'إضافة</button></div></div>';
  $('addb').onclick=async()=>{const em=($('em').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('اكتب إيميل صح',1);
