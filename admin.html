@@ -189,11 +189,11 @@ button:hover{background:var(--pri2)!important;filter:none}
 input:focus,select:focus{border-color:#800020!important;box-shadow:0 0 0 3px #80002026!important}
 :root.dark .bg,:root.dark .bd{background:#4a3a3f!important}:root.dark .side .nav .cnt{background:#43353a!important;color:#e5d9cd!important}:root.dark .side .nav.on .cnt{background:#ffffff33!important}:root.dark .bx{box-shadow:0 30px 80px #000a}:root.dark .coin i{color:#d9788b!important}
 </style></head><body>
-<aside class="side"><div class="brand"><div class="logo"><i class="fa-solid fa-flag-checkered"></i></div><div><b>TURBO KIDS</b><small>لوحة تحكم المالك</small></div></div>
-<button class="nav" data-v="home"><i class="fa-solid fa-gauge-high"></i>نظرة عامة</button><button class="nav" data-v="players"><i class="fa-solid fa-users"></i>اللاعبون<span class="cnt" id="nc"></span></button><button class="nav" data-v="log"><i class="fa-solid fa-clock-rotate-left"></i>سجل العمليات</button><div class="sp"></div><a class="nav" href="/" style="text-decoration:none"><i class="fa-solid fa-gamepad"></i>فتح اللعبة</a></aside>
+<aside class="side"><div class="brand"><div class="logo"><i class="fa-solid fa-flag-checkered"></i></div><div><b>TURBO KIDS</b><small id="role">لوحة تحكم المالك</small></div></div>
+<button class="nav" data-v="home"><i class="fa-solid fa-gauge-high"></i>نظرة عامة</button><button class="nav" data-v="players"><i class="fa-solid fa-users"></i>اللاعبون<span class="cnt" id="nc"></span></button><button class="nav" data-v="log"><i class="fa-solid fa-clock-rotate-left"></i>سجل العمليات</button><button class="nav" data-v="team" id="navTeam" hidden><i class="fa-solid fa-users"></i>المشرفين</button><div class="sp"></div><a class="nav" href="/" style="text-decoration:none"><i class="fa-solid fa-gamepad"></i>فتح اللعبة</a></aside>
 <div class="main"><div class="top"><div class="in"><h1 id="ttl">نظرة عامة</h1><div class="sp"></div><button class="ib" id="th" title="الوضع الفاتح / الداكن"><i class="fa-solid fa-moon"></i></button><button class="ib" id="rf" title="تحديث"><i class="fa-solid fa-rotate"></i></button><div class="chip" id="who" hidden><i id="wi">G</i><span id="wm"></span></div></div></div>
 <div class="wrap" id="app"><div class="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div></div>
-<nav class="bot" id="bot"><button class="nav" data-v="home"><i class="fa-solid fa-gauge-high"></i>الرئيسية</button><button class="nav" data-v="players"><i class="fa-solid fa-users"></i>اللاعبون</button><button class="nav" data-v="log"><i class="fa-solid fa-clock-rotate-left"></i>السجل</button></nav>
+<nav class="bot" id="bot"><button class="nav" data-v="home"><i class="fa-solid fa-gauge-high"></i>الرئيسية</button><button class="nav" data-v="players"><i class="fa-solid fa-users"></i>اللاعبون</button><button class="nav" data-v="log"><i class="fa-solid fa-clock-rotate-left"></i>السجل</button><button class="nav" data-v="team" id="navTeam2" hidden><i class="fa-solid fa-users"></i>المشرفين</button></nav>
 <script>
 (function(){
 const U='https://xeaaupzfmpydcdsepneq.supabase.co',KEY='sb_publishable_5aEyfa5IylaUxdnp62OD_w_UGasTs9P';
@@ -217,21 +217,33 @@ let rows=[],sortK='t',dir=-1,q='',flt='all',view='home',sel=new Set(),loaded=0;
 // activity log (kept in this browser)
 const LOGK='tk_admin_log';
 const getLog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return[]}};
-function logA(icon,text,who){const l=getLog();l.unshift({t:Date.now(),i:icon,x:text,w:who||''});localStorage.setItem(LOGK,JSON.stringify(l.slice(0,150)))}
+function logA(icon,text,who){const l=getLog();l.unshift({t:Date.now(),i:icon,x:text,w:who||''});localStorage.setItem(LOGK,JSON.stringify(l.slice(0,150)));
+ try{api('/rest/v1/rpc/tk_log_add',{method:'POST',body:JSON.stringify({act:icon,tgt:who||null,note:text})}).catch(function(){})}catch(e){}}
+// who am I / what am I allowed to do
+let ME=null;
+const P=k=>!!(ME&&ME.perms&&ME.perms[k]);
+const OW=()=>!!(ME&&ME.owner);
+const CANACT=()=>P('money')||P('ops')||P('delete');
+const PLIST=[['money','إضافة كوينز ونجوم وتعديل الكوينز والـXP'],['ops','فتح وقفل الحاجات في اللعبة'],['delete','حذف حسابات اللاعبين'],['team','إضافة وإزالة مشرفين']];
 function ago(d){if(!d)return'-';const s=(Date.now()-new Date(d))/1e3;if(s<90)return'دلوقتي';if(s<3600)return'من '+Math.round(s/60)+' د';if(s<86400)return'من '+Math.round(s/3600)+' س';if(s<2592e3)return'من '+Math.round(s/86400)+' يوم';return new Date(d).toLocaleDateString('ar-EG')}
 async function init(){
  if(!G){msg('<h2>سجّل دخول الأول</h2>افتح اللعبة وسجّل الدخول بحساب Google بتاعك، وبعدين ارجع هنا.<br><br><a href="/">فتح اللعبة ←</a>');return}
  let ok=false;try{ok=await api('/rest/v1/rpc/is_admin',{method:'POST',body:'{}'})}catch(e){}
- if(ok!==true){msg('<h2><i class="fa-solid fa-lock"></i> للمالك فقط</h2>الحساب ده مش مصرّح له يفتح لوحة التحكم.');return}
+ if(ok!==true){msg('<h2><i class="fa-solid fa-lock"></i> مش مسموح</h2>الحساب ده مش من ضمن المشرفين. لو المفروض يكون مشرف، خلي المالك يضيف إيميله من شاشة المشرفين.');return}
+ try{ME=await api('/rest/v1/rpc/tk_me',{method:'POST',body:'{}'})}catch(e){ME=null}
+ if(!ME||typeof ME!=='object'||!ME.perms)ME={email:G.email,owner:true,perms:{view:true,money:true,ops:true,delete:true,team:true}};
+ if(ME.owner)ME.perms={view:true,money:true,ops:true,delete:true,team:true};
+ const rl=$('role');if(rl)rl.textContent=ME.owner?'لوحة تحكم المالك':'لوحة مشرف';
+ if(P('team')){['navTeam','navTeam2'].forEach(function(i){const e=$(i);if(e)e.hidden=false})}
  $('who').hidden=false;$('wm').textContent=G.email;$('wi').textContent=(G.email||'G')[0].toUpperCase();load()}
 async function load(){
  try{rows=await api('/rest/v1/players?select=id,email,updated_at,coins:data->>coins,xp:data->>xp,name:data->>name,races:data->>races,cars:data->cars,stars:data->stars,cl:data->claimed,oT:data->ownT,oR:data->ownR,oG:data->ownG,oI:data->own,oW:data->worlds,oL:data->ownL,ops&limit=1000')}catch(e){msg('تعذر التحميل: '+E(e.message)+'<br><br><button id="rt">إعادة المحاولة</button>');$('rt').onclick=load;return}
  const L=x=>Array.isArray(x)?x.length:0;
  rows.forEach(r=>{r.coins=+r.coins||0;r.xp=+r.xp||0;r.lv=lvOf(r.xp);r.nc=L(r.cars);r.ns=r.stars&&typeof r.stars==='object'?Object.values(r.stars).reduce((a,b)=>a+(+b||0),0):0;r.nl=r.cl&&typeof r.cl==='object'?Object.keys(r.cl).length:0;r.ni=L(r.oT)+L(r.oR)+L(r.oG)+L(r.oI)+L(r.oW)+L(r.oL);r.np=L(r.ops);r.t=r.updated_at?+new Date(r.updated_at):0;r.nm=r.name||(r.email||'?').split('@')[0]});
  sel=new Set([...sel].filter(i=>rows.some(r=>r.id===i)));loaded=1;render()}
-const TT={home:'نظرة عامة',players:'اللاعبون',log:'سجل العمليات'};
+const TT={home:'نظرة عامة',players:'اللاعبون',log:'سجل العمليات',team:'المشرفين'};
 function render(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));$('ttl').textContent=TT[view];$('nc').textContent=rows.length||'';
- if(view==='home')home();else if(view==='players')players();else logv()}
+ if(view==='home')home();else if(view==='players')players();else if(view==='team')teamView();else logv()}
 function kpi(i,l,v,c){return '<div class="kpi"><div class="ic" style="--c:'+c+'">'+ic(i)+'</div><div><span>'+l+'</span><b>'+v+'</b></div></div>'}
 function avatar(r){return '<div class="av" style="--g:linear-gradient(135deg,'+grad(r.email)+')">'+E((r.nm||'?')[0].toUpperCase())+'</div>'}
 function home(){
@@ -241,8 +253,14 @@ function home(){
  '<div class="pan"><h3>'+ic('clock-rotate-left')+'آخر العمليات</h3>'+(lg.length?lg.map(logRow).join(''):'<div class="empty">'+ic('list-check')+'لسه مفيش عمليات</div>')+'<div class="btns"><button class="b2 sm" data-go="log">'+ic('clock-rotate-left')+'السجل كامله</button></div></div></div>';
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
 function logRow(x){return '<div class="lg"><div class="d">'+ic(x.i||'bolt')+'</div><div><b style="font-weight:700">'+E(x.x)+'</b><small>'+E(x.w)+(x.w?' · ':'')+ago(x.t)+'</small></div></div>'}
-function logv(){const l=getLog();app.innerHTML='<div class="pan"><h3>'+ic('clock-rotate-left')+'سجل العمليات</h3>'+(l.length?l.map(logRow).join(''):'<div class="empty">'+ic('list-check')+'لسه مفيش عمليات</div>')+(l.length?'<div class="btns"><button class="b2 sm" id="cl">'+ic('eraser')+'مسح السجل</button></div>':'')+'<p style="font-size:12px">السجل بيتحفظ على المتصفح ده بس.</p></div>';
- const c=$('cl');if(c)c.onclick=()=>{localStorage.removeItem(LOGK);logv()}}
+async function logv(){
+ app.innerHTML='<div class="pan"><h3>'+ic('clock-rotate-left')+'سجل العمليات</h3><div class="empty">'+ic('clock-rotate-left')+'</div></div>';
+ let sh=null;
+ if(P('team')){try{const r=await api('/rest/v1/rpc/tk_log_list',{method:'POST',body:'{}'});if(Array.isArray(r))sh=r}catch(e){}}
+ const shared=sh!==null;
+ const l=shared?sh.map(x=>({t:+new Date(x.ts),i:x.action,x:x.detail,w:x.actor||x.target||''})):getLog();
+ app.innerHTML='<div class="pan"><h3>'+ic('clock-rotate-left')+'سجل العمليات</h3>'+(l.length?l.map(logRow).join(''):'<div class="empty">'+ic('list-check')+'لسه مفيش عمليات</div>')+(shared?'<p style="font-size:12px">السجل مشترك بين كل المشرفين.</p>':'<div class="btns"><button class="b2 sm" id="cl">'+ic('eraser')+'مسح السجل</button></div><p style="font-size:12px">السجل بيتحفظ على المتصفح ده بس.</p>')+'</div>';
+ const cl=$('cl');if(cl)cl.onclick=()=>{localStorage.removeItem(LOGK);logv()}}
 function go(v){view=v;render()}
 const FL=[['all','الكل','users'],['day','نشطين النهاردة','bolt'],['week','نشطين الأسبوع','calendar-week'],['idle','غير نشطين','moon'],['pend','فيه تغييرات معلقة','hourglass-half']];
 const SO=[['t','آخر نشاط'],['lv','المستوى'],['coins','الكوينز'],['ns','النجوم'],['nm','الاسم']];
@@ -255,24 +273,25 @@ function players(){
 function vis(){const day=Date.now()-864e5,wk=Date.now()-6048e5;
  return rows.filter(r=>(!q||((r.email||'')+' '+(r.name||'')).toLowerCase().includes(q))&&(flt==='all'||(flt==='day'&&r.t>day)||(flt==='week'&&r.t>wk)||(flt==='idle'&&r.t<=wk)||(flt==='pend'&&r.np>0))).sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:0)*dir})}
 function list(){const L=vis();
- $('lst').innerHTML=L.length?'<label class="mini" style="display:flex;gap:10px;align-items:center;padding:0 16px"><input type="checkbox" class="ck" id="all"'+(L.every(r=>sel.has(r.id))?' checked':'')+'> تحديد الكل ('+L.length+')</label>'+L.map(r=>{const a=base(r.lv),b=base(r.lv+1),p=Math.max(0,Math.min(1,(r.xp-a)/(b-a))),me=G&&r.id===G.id;
-  return '<div class="row'+(sel.has(r.id)?' sel':'')+'"><input type="checkbox" class="ck" data-s="'+r.id+'"'+(sel.has(r.id)?' checked':'')+'><div class="pl">'+avatar(r)+'<div><b>'+E(r.nm)+(me?'<span class="me">أنت</span>':'')+'</b><small>'+E(r.email)+'</small></div></div>'+
+ $('lst').innerHTML=L.length?(CANACT()?'<label class="mini" style="display:flex;gap:10px;align-items:center;padding:0 16px"><input type="checkbox" class="ck" id="all"'+(L.every(r=>sel.has(r.id))?' checked':'')+'> تحديد الكل ('+L.length+')</label>':'')+L.map(r=>{const a=base(r.lv),b=base(r.lv+1),p=Math.max(0,Math.min(1,(r.xp-a)/(b-a))),me=G&&r.id===G.id;
+  return '<div class="row'+(sel.has(r.id)?' sel':'')+'">'+(CANACT()?'<input type="checkbox" class="ck" data-s="'+r.id+'"'+(sel.has(r.id)?' checked':'')+'>':'<span></span>')+'<div class="pl">'+avatar(r)+'<div><b>'+E(r.nm)+(me?'<span class="me">أنت</span>':'')+'</b><small>'+E(r.email)+'</small></div></div>'+
   '<div class="lv"><span class="lab">المستوى</span><b>مستوى '+r.lv+'</b><div class="bar"><i style="width:'+Math.round(p*100)+'%"></i></div><small>'+N(r.xp)+' XP</small></div>'+
   '<div><span class="lab">الكوينز</span><span class="coin">'+ic('coins')+' '+N(r.coins)+'</span></div>'+
   '<div class="mini"><span class="lab">النجوم / المراحل</span><i class="fa-solid fa-star" style="color:var(--gold)"></i><b>'+N(r.ns)+'</b> &nbsp;<i class="fa-solid fa-flag-checkered"></i><b>'+N(r.nl)+'</b></div>'+
   '<div class="mini"><span class="lab">آخر نشاط</span>'+ago(r.updated_at)+(r.np?'<div class="pend" title="تغييرات هتتطبق لما اللاعب يفتح اللعبة">'+ic('hourglass-half')+' '+r.np+' معلّق</div>':'')+'</div>'+
-  '<div class="act"><button class="sm" data-a="all" title="تحكم كامل">'+ic('sliders')+' تحكم</button><button class="sm b2" data-a="add" title="إضافة كوينز">'+ic('circle-plus')+'</button><button class="sm b2" data-a="edit" title="تعديل">'+ic('pen')+'</button>'+'<button class="sm bd" data-a="del" title="حذف"'+(me?' style="visibility:hidden" tabindex="-1"':'')+'>'+ic('trash')+'</button>'+'</div></div>'}).join(''):'<div class="empty">'+ic('user-slash')+(loaded?'مفيش لاعبين مطابقين':'...')+'</div>';
+  '<div class="act">'+(P('ops')?'<button class="sm" data-a="all" title="تحكم كامل">'+ic('sliders')+' تحكم</button>':'')+(P('money')?'<button class="sm b2" data-a="add" title="إضافة كوينز">'+ic('circle-plus')+'</button><button class="sm b2" data-a="edit" title="تعديل">'+ic('pen')+'</button>':'')+(P('delete')?'<button class="sm bd" data-a="del" title="حذف"'+(me?' style="visibility:hidden" tabindex="-1"':'')+'>'+ic('trash')+'</button>':'')+'</div></div>'}).join(''):'<div class="empty">'+ic('user-slash')+(loaded?'مفيش لاعبين مطابقين':'...')+'</div>';
  const rr=id=>rows.find(r=>r.id===id);
  $('lst').querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,rr(b.closest('.row').querySelector('[data-s]').dataset.s)));
  $('lst').querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.s):sel.delete(c.dataset.s);c.closest('.row').classList.toggle('sel',c.checked);bulk();const a=$('all');if(a)a.checked=L.every(r=>sel.has(r.id))});
  const al=$('all');if(al)al.onchange=()=>{L.forEach(r=>al.checked?sel.add(r.id):sel.delete(r.id));list()};bulk()}
 function bulk(){const n=sel.size,b=$('bk');if(!b)return;
- b.innerHTML=n?'<div class="bulk"><b>'+ic('square-check')+' تم تحديد '+n+' لاعب</b><button class="sm bg" id="b1">'+ic('coins')+'إضافة كوينز</button><button class="sm" id="b2">'+ic('lock-open')+'فتح كل حاجة</button><button class="sm bd" id="b3">'+ic('trash')+'حذف</button><button class="sm b2" id="b4">'+ic('xmark')+'إلغاء التحديد</button></div>':'';
+ if(!CANACT()){b.innerHTML='';return}
+ b.innerHTML=n?'<div class="bulk"><b>'+ic('square-check')+' تم تحديد '+n+' لاعب</b>'+(P('money')?'<button class="sm bg" id="b1">'+ic('coins')+'إضافة كوينز</button>':'')+(P('ops')?'<button class="sm" id="b2">'+ic('lock-open')+'فتح كل حاجة</button>':'')+(P('delete')?'<button class="sm bd" id="b3">'+ic('trash')+'حذف</button>':'')+'<button class="sm b2" id="b4">'+ic('xmark')+'إلغاء التحديد</button></div>':'';
  if(!n)return;const S=()=>rows.filter(r=>sel.has(r.id));
  $('b4').onclick=()=>{sel.clear();list()};
- $('b1').onclick=()=>coinBox(S());
- $('b2').onclick=()=>confirm2(S(),'فتح كل حاجة لـ '+n+' لاعب','هتتطبق لما كل لاعب يفتح اللعبة.',1,async o=>{let k=0;for(const r of S()){if(await rpcQ('admin_cmd',{uid:r.id,cmd:{a:'unlock_all',n:0}}))k++}toast('اتبعت لـ '+k+' لاعب');logA('lock-open','فتح كل حاجة لـ '+k+' لاعب');await load();return 1});
- $('b3').onclick=()=>{const T=S().filter(r=>!(G&&r.id===G.id));if(!T.length)return toast('مينفعش تحذف حسابك',1);confirm2(T,'حذف '+T.length+' حساب نهائيًا','هتتحذف الحسابات وكل تقدمها ومش هتتسترجع.',2,async o=>{let k=0;for(const r of T){if(await rpcQ('admin_delete',{uid:r.id}))k++}toast('اتحذف '+k+' حساب');logA('trash','حذف '+k+' حساب');sel.clear();await load();return 1})}}
+ const q1=$('b1');if(q1)q1.onclick=()=>coinBox(S());
+ const q2=$('b2');if(q2)q2.onclick=()=>confirm2(S(),'فتح كل حاجة لـ '+n+' لاعب','هتتطبق لما كل لاعب يفتح اللعبة.',1,async o=>{let k=0;for(const r of S()){if(await rpcQ('tk_cmd',{uid:r.id,cmd:{a:'unlock_all',n:0}}))k++}toast('اتبعت لـ '+k+' لاعب');logA('lock-open','فتح كل حاجة لـ '+k+' لاعب');await load();return 1});
+ const q3=$('b3');if(q3)q3.onclick=()=>{const T=S().filter(r=>!(G&&r.id===G.id));if(!T.length)return toast('مينفعش تحذف حسابك',1);confirm2(T,'حذف '+T.length+' حساب نهائيًا','هتتحذف الحسابات وكل تقدمها ومش هتتسترجع.',2,async o=>{let k=0;for(const r of T){if(await rpcQ('tk_delete',{uid:r.id}))k++}toast('اتحذف '+k+' حساب');logA('trash','حذف '+k+' حساب');sel.clear();await load();return 1})}}
 function box(h,big){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="bx'+(big?' big':'')+'">'+h+'</div>';document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};document.addEventListener('keydown',function k(e){if(e.key==='Escape'){o.remove();document.removeEventListener('keydown',k)}});return o}
 const head=r=>'<h3>'+E(r.nm)+'</h3><p style="direction:ltr;text-align:right">'+E(r.email)+'</p>';
 async function rpcQ(fn,body){try{await api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(body)});return 1}catch(e){toast('فشل: '+e.message,1);return 0}}
@@ -281,7 +300,7 @@ async function rpc(fn,body,o,okMsg){const b=o&&o.querySelector('#ok');if(b)b.dis
 function coinBox(T){const one=T.length===1,r=T[0];
  const o=box((one?head(r)+'<div class="sum"><span>'+ic('coins')+' الرصيد: <b id="bal">'+N(r.coins)+'</b></span></div>':'<h3>إضافة كوينز</h3><p>لـ '+T.length+' لاعب</p>')+'<label>إضافة سريعة</label><div class="quick"><button data-n="100">+100</button><button data-n="500">+500</button><button data-n="1000">+1000</button></div><label>رقم حر (سالب للخصم)</label><input id="n" type="number" inputmode="numeric" placeholder="مثال: 2500"><div class="btns"><button class="bg" id="ok">'+ic('plus')+'إضافة</button><button class="b2" id="no">إغلاق</button></div>');
  o.querySelector('#no').onclick=()=>o.remove();
- async function add(n,b){if(!n)return toast('اكتب رقم',1);if(b)b.disabled=true;let k=0;for(const p of T){if(await rpcQ('admin_op',{uid:p.id,op:{t:'add',k:'coins',n}})){k++;p.coins+=n}}if(b)b.disabled=false;
+ async function add(n,b){if(!n)return toast('اكتب رقم',1);if(b)b.disabled=true;let k=0;for(const p of T){if(await rpcQ('tk_op',{uid:p.id,op:{t:'add',k:'coins',n}})){k++;p.coins+=n}}if(b)b.disabled=false;
   if(k){toast((n>0?'+':'')+N(n)+' كوينز'+(one?'':' لـ '+k+' لاعب')+' ✓');logA('coins',(n>0?'إضافة ':'خصم ')+N(Math.abs(n))+' كوينز — '+(one?r.nm:k+' لاعب'),G&&G.email);const bl=o.querySelector('#bal');if(bl)bl.textContent=N(r.coins);if(view==='players')list();}}
  o.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>add(+b.dataset.n,b));
  o.querySelector('#ok').onclick=function(){const n=Math.trunc(+o.querySelector('#n').value);add(n,this).then(()=>{o.querySelector('#n').value=''})};o.querySelector('#n').focus()}
@@ -296,7 +315,7 @@ function confirm2(T,title,body,lvl,fn){const one=T.length===1,key=one?String(T[0
  const o=box('<h3 style="color:var(--bad)">'+ic('triangle-exclamation')+' '+E(title)+'</h3><p>'+(one?'اللاعب: <b>'+E(T[0].email)+'</b>':'<b>'+T.length+'</b> لاعب: '+E(T.slice(0,4).map(r=>r.nm).join('، '))+(T.length>4?'…':''))+'</p><p>'+body+'</p>'+(lvl>1?'<label>اكتب '+(one?'الإيميل':'كلمة «تأكيد»')+' للتأكيد</label><input id="t" autocomplete="off" dir="'+(one?'ltr':'rtl')+'" placeholder="'+E(key)+'">':'')+'<div class="btns"><button class="bd" id="ok" '+(lvl>1?'disabled':'')+'>'+ic('check')+'تأكيد</button><button class="b2" id="no">إلغاء</button></div>');
  const ok=o.querySelector('#ok');if(lvl>1)o.querySelector('#t').oninput=e=>{ok.disabled=e.target.value.trim().toLowerCase()!==key.toLowerCase()};
  o.querySelector('#no').onclick=()=>o.remove();ok.onclick=async()=>{ok.disabled=true;if(await fn(o))o.remove();else ok.disabled=false}}
-const cmd=(r,a,n,o,lbl)=>rpc('admin_cmd',{uid:r.id,cmd:{a,n:n||0}},o,'اتبعت للاعب، هيتطبق أول ما يفتح اللعبة ✓').then(async x=>{if(x){logA('sliders',lbl+' — '+r.nm,G&&G.email);await load()}return x});
+const cmd=(r,a,n,o,lbl)=>rpc('tk_cmd',{uid:r.id,cmd:{a,n:n||0}},o,'اتبعت للاعب، هيتطبق أول ما يفتح اللعبة ✓').then(async x=>{if(x){logA('sliders',lbl+' — '+r.nm,G&&G.email);await load()}return x});
 function manage(r){const o=box(head(r)+'<div class="sum"><span>مستوى '+r.lv+'</span><span>'+ic('coins')+' '+N(r.coins)+'</span><span>'+ic('star')+' '+N(r.ns)+'</span><span>'+ic('flag-checkered')+' '+N(r.nl)+' مرحلة</span><span>'+ic('car')+' '+r.nc+'</span></div><p style="font-size:13px">التغييرات بتتطبق عند اللاعب أول ما يفتح اللعبة وهو مسجّل دخول.</p>'+GRP.map((g,gi)=>'<div class="sec"><h4>'+ic(g[0])+g[1]+'</h4><div class="grid">'+g[2].map((x,xi)=>'<button class="'+(x[2]?'d':'')+'" data-g="'+gi+'" data-x="'+xi+'">'+x[0]+'</button>').join('')+'</div></div>').join('')+'<div class="btns"><button class="b2" id="no">إغلاق</button></div>',1);
  o.querySelector('#no').onclick=()=>o.remove();
  o.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{const x=GRP[+b.dataset.g][2][+b.dataset.x];
@@ -304,12 +323,35 @@ function manage(r){const o=box(head(r)+'<div class="sum"><span>مستوى '+r.lv
   if(x[2])return confirm2([r],'تأكيد: '+x[0],x[2]>1?'ده هيمسح كل تقدم اللاعب ومش هيتسترجع.':'العملية دي بتقفل أو بتمسح حاجات عند اللاعب.',x[2],o2=>cmd(r,x[1],0,o2,x[0]));
   cmd(r,x[1],0,null,x[0])})}
 function act(a,r){if(!r)return;
- if(a==='all')return manage(r);
- if(a==='add')return coinBox([r]);
- if(a==='edit'){const o=box(head(r)+'<label>الكوينز</label><input id="c" type="number" value="'+r.coins+'"><label>XP (المستوى الحالي '+r.lv+')</label><input id="x" type="number" value="'+r.xp+'"><div class="btns"><button id="ok">'+ic('floppy-disk')+'حفظ</button><button class="b2" id="no">إلغاء</button></div>');
+ if(a==='all'){if(!P('ops'))return toast('مش مسموح لك بالإجراء ده',1);return manage(r)}
+ if(a==='add'){if(!P('money'))return toast('مش مسموح لك بالإجراء ده',1);return coinBox([r])}
+ if(a==='edit'){if(!P('money'))return toast('مش مسموح لك بالإجراء ده',1);const o=box(head(r)+'<label>الكوينز</label><input id="c" type="number" value="'+r.coins+'"><label>XP (المستوى الحالي '+r.lv+')</label><input id="x" type="number" value="'+r.xp+'"><div class="btns"><button id="ok">'+ic('floppy-disk')+'حفظ</button><button class="b2" id="no">إغلاق</button></div>');
   o.querySelector('#no').onclick=()=>o.remove();o.querySelector('#ok').onclick=async()=>{const c=Math.max(0,Math.trunc(+o.querySelector('#c').value)),x=Math.max(0,Math.trunc(+o.querySelector('#x').value));let k=1;
-   if(c!==r.coins)k=await rpc('admin_op',{uid:r.id,op:{t:'set',k:'coins',n:c}},o);if(k&&x!==r.xp)k=await rpc('admin_op',{uid:r.id,op:{t:'set',k:'xp',n:x}},o);if(k){toast('اتحفظ ✓');logA('pen','تعديل بيانات — '+r.nm,G&&G.email);o.remove();load()}}}
- if(a==='del')confirm2([r],'حذف الحساب نهائيًا','هيتحذف الحساب وكل تقدمه ومش هيتسترجع.',2,async o=>{if(await rpcQ('admin_delete',{uid:r.id})){toast('اتحذف ✓');logA('trash','حذف حساب — '+r.email,G&&G.email);load();return 1}})}
+   if(c!==r.coins)k=await rpc('tk_op',{uid:r.id,op:{t:'set',k:'coins',n:c}},o);if(k&&x!==r.xp)k=await rpc('tk_op',{uid:r.id,op:{t:'set',k:'xp',n:x}},o);if(k){toast('اتحفظ ✓');logA('pen','تعديل بيانات — '+r.nm,G&&G.email);o.remove();load()}}}
+ if(a==='del'){if(!P('delete'))return toast('مش مسموح لك بالإجراء ده',1);confirm2([r],'حذف الحساب نهائيًا','هيتحذف الحساب وكل تقدمه ومش هيتسترجع.',2,async o=>{if(await rpcQ('tk_delete',{uid:r.id})){toast('اتحذف ✓');logA('trash','حذف حساب — '+r.email,G&&G.email);load();return 1}})}}
+// ===== team / permissions =====
+const PSHORT={money:'كوينز ونجوم',ops:'فتح وقفل',delete:'حذف حسابات',team:'مشرفين'};
+function permSummary(p){if(!p)return 'يشوف اللاعبين بس';const a=PLIST.filter(x=>p[x[0]]).map(x=>PSHORT[x[0]]);return a.length?a.join(' · '):'يشوف اللاعبين بس'}
+function permBoxes(sel){return PLIST.filter(x=>OW()||P(x[0])).map(x=>'<label style="display:flex;gap:9px;align-items:center;margin:9px 0;font-size:14px;color:var(--tx)"><input type="checkbox" class="ck" data-p="'+x[0]+'"'+(sel&&sel[x[0]]?' checked':'')+'>'+x[1]+'</label>').join('')}
+function readPerms(root){const p={view:true};root.querySelectorAll('[data-p]').forEach(c=>{if(c.checked)p[c.dataset.p]=true});return p}
+async function teamView(){
+ app.innerHTML='<div class="pan"><h3>'+ic('users')+'المشرفين</h3><div class="empty">'+ic('users')+'</div></div>';
+ let list=null,err='';
+ try{list=await api('/rest/v1/rpc/tk_team_list',{method:'POST',body:'{}'})}catch(e){err=e.message||'خطأ'}
+ if(!Array.isArray(list)){app.innerHTML='<div class="pan"><h3>'+ic('users')+'المشرفين</h3><div class="empty">'+ic('triangle-exclamation')+'تعذر تحميل المشرفين<div class="mini" style="margin-top:6px">'+E(err)+'</div></div></div>';return}
+ const rowsH=list.map(a=>{const own=!!(a.perms&&a.perms.owner)||a.owner;
+  return '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><div class="pl"><div class="av">'+E((a.email||'?')[0].toUpperCase())+'</div><div><b dir="ltr">'+E(a.email)+'</b><small>'+(own?'كل الصلاحيات':E(permSummary(a.perms)))+'</small></div></div>'+
+  '<div class="act">'+(own?'<span class="me">المالك</span>':'<button class="sm b2" data-e="'+E(a.email)+'">'+ic('pen')+'</button><button class="sm bd" data-r="'+E(a.email)+'">'+ic('trash')+'</button>')+'</div></div>'}).join('');
+ app.innerHTML='<div class="pan"><h3>'+ic('users')+'المشرفين</h3><p class="mini" style="margin:0 0 12px">أي حد تضيفه بيدخل بنفس حساب Google بتاعه على طول، وتقدر تشيله في أي وقت.</p>'+rowsH+'</div>'+
+ '<div class="pan" style="margin-top:14px"><h3>'+ic('plus')+'إضافة مشرف</h3><label class="mini" style="display:block;margin:2px 0 6px">إيميل Google</label><input id="em" dir="ltr" placeholder="name@gmail.com" autocomplete="off" style="width:100%"><div id="cbs" style="margin-top:6px">'+permBoxes(null)+'</div><div class="btns"><button id="addb">'+ic('plus')+'إضافة</button></div></div>';
+ $('addb').onclick=async()=>{const em=($('em').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('اكتب إيميل صح',1);
+  const p=readPerms($('cbs'));if(await rpc('tk_team_add',{email:em,perms:p},null,'اتضاف ✓')){logA('plus','إضافة مشرف — '+em,G&&G.email);teamView()}};
+ app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=list.find(x=>x.email===b.dataset.e);if(a)editAdmin(a)});
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const a=list.find(x=>x.email===b.dataset.r);if(a)delAdmin(a)})}
+function editAdmin(a){const o=box('<h3 dir="ltr" style="text-align:right">'+E(a.email)+'</h3><p>علّم على اللي مسموح له بيه. اللي مش معلّم عليه مش هيقدر يعمله.</p><div id="cbs">'+permBoxes(a.perms)+'</div><div class="btns"><button id="ok">'+ic('floppy-disk')+'حفظ</button><button class="b2" id="no">إغلاق</button></div>');
+ o.querySelector('#no').onclick=()=>o.remove();
+ o.querySelector('#ok').onclick=async()=>{const p=readPerms(o.querySelector('#cbs'));if(await rpc('tk_team_set',{email:a.email,perms:p},o,'اتحفظ ✓')){logA('pen','تعديل صلاحيات — '+a.email,G&&G.email);o.remove();teamView()}}}
+function delAdmin(a){confirm2([{email:a.email,nm:a.email}],'إزالة مشرف','هيخرج من اللوحة على طول ومش هيشوف حاجة.',2,async o=>{if(await rpcQ('tk_team_remove',{email:a.email})){toast('اتشال ✓');logA('trash','إزالة مشرف — '+a.email,G&&G.email);teamView();return 1}})}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('rf').onclick=async()=>{await load();toast('اتحدّث')};
 $('th').onclick=()=>{const d=document.documentElement.classList.toggle('dark');localStorage.setItem('tk_adm_theme',d?'dark':'light');$('th').innerHTML=ic(d?'sun':'moon')};
