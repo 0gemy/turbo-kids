@@ -58,7 +58,7 @@
       <p class="fine">مجانية بالكامل. العملات بتتكسب من اللعب، ومفيش أي دفع جوه اللعبة.</p>
     </div>
     <div class="hero-art">
-      <img src="img/hero-car.png" alt="طفل بيقود عربية سباق حمراء رافع علم" width="788" height="888">
+      <img src="img/hero-car.png" alt="طفل بيقود عربية سباق حمراء رافع علم" width="768" height="884">
     </div>
   </div>
 </section>
@@ -97,7 +97,7 @@
     <p class="sub center">شوف اللعبة من جوه: الخريطة، الكراج، المتجر، والألعاب.</p>
     <div class="carousel">
       <button class="cbtn prev" type="button" aria-label="السابق" data-dir="-1">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 9 12l5.5 6"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6 15 12l-5.5 6"/></svg>
       </button>
       <div class="track" id="track">
         <figure class="slide"><img src="img/home.png" alt="الشاشة الرئيسية للعبة تيربو كيدز" width="390" height="844" loading="lazy"><figcaption>الشاشة الرئيسية</figcaption></figure>
@@ -107,7 +107,7 @@
         <figure class="slide"><img src="img/games.png" alt="شاشة الألعاب التعليمية" width="390" height="844" loading="lazy"><figcaption>الألعاب المصغّرة</figcaption></figure>
       </div>
       <button class="cbtn next" type="button" aria-label="التالي" data-dir="1">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6 15 12l-5.5 6"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6 9 12l5.5 6"/></svg>
       </button>
     </div>
   </div>
@@ -362,7 +362,7 @@
     var slides=Array.prototype.slice.call(t.querySelectorAll('.slide')),idx=0;
     var go=function(n){
       idx=Math.max(0,Math.min(slides.length-1,idx+n));
-      slides[idx].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+      slides[idx].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});
     };
     Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(btn){
       btn.addEventListener('click',function(){go(parseInt(btn.dataset.dir,10)||1);});

@@ -139,7 +139,7 @@ h2.center::after{
 }
 .track::-webkit-scrollbar{display:none}
 .slide{
-  flex:0 0 auto;width:min(72%,260px);margin:0;scroll-snap-align:center;
+  flex:0 0 auto;width:min(72%,260px);margin:0;scroll-snap-align:start;
   background:#fff;border:1px solid var(--line);border-radius:20px;
   padding:8px 8px 4px;box-shadow:var(--shadow);
 }
