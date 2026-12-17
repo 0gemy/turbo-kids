@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.dpdns.turbokids",
+      "sha256_cert_fingerprints": [
+        "0D:D9:60:70:E1:9F:75:7A:6E:B7:10:65:40:7A:1B:DA:16:76:8B:12:A8:4D:F6:84:35:01:95:89:B2:1F:A2:1C"
+      ]
+    }
+  }
+]

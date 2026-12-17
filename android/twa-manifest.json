@@ -1,0 +1,43 @@
+{
+  "packageId": "org.dpdns.turbokids",
+  "host": "turbokids.dpdns.org",
+  "name": "Turbo Kids",
+  "launcherName": "Turbo Kids",
+  "display": "standalone",
+  "themeColor": "#102744",
+  "themeColorDark": "#102744",
+  "navigationColor": "#102744",
+  "navigationColorDark": "#102744",
+  "navigationDividerColor": "#102744",
+  "navigationDividerColorDark": "#102744",
+  "backgroundColor": "#102744",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://turbokids.dpdns.org/api/icon?s=512",
+  "maskableIconUrl": null,
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "turbokids"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://turbokids.dpdns.org/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://turbokids.dpdns.org/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}
