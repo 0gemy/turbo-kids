@@ -67,7 +67,7 @@ a:hover{text-decoration:underline}
 .sec .btn.ghost:hover{background:#eef2f8}
 
 /* sections */
-.sec{padding:64px 0;background:var(--paper)}
+.sec{padding:64px 0;background:var(--paper);scroll-margin-top:78px}
 .sec.alt{background:var(--cream)}
 .sec h2{margin:0 0 10px;font-size:29px;line-height:1.4;color:var(--ink);font-weight:800}
 .sec h3{margin:0 0 6px;font-size:19px;color:var(--ink);font-weight:700}
